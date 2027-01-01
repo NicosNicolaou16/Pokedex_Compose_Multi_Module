@@ -52,6 +52,7 @@ dependencies {
 
     // Modules
     implementation(projects.composeUi)
+    implementation(projects.database)
     // Architecture
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
