@@ -74,6 +74,9 @@ composeCompiler {
 dependencies {
 
     // Modules
+    implementation(projects.navigation)
+    implementation(projects.core)
+    implementation(projects.network)
     implementation(projects.database)
     // Architecture
     implementation(libs.androidx.core.ktx)
