@@ -44,6 +44,7 @@ import coil.request.ImageRequest
 import com.nicos.percentageswithanimationcompose.LinearPercentage
 import com.nicos.percentageswithanimationcompose.enums.LeftAndRightText
 import com.nicos.compose_ui.components.CustomToolbar
+import com.nicos.compose_ui.components.ShowDialog
 import com.nicos.compose_ui.utils.extensions.colorToInt
 import com.nicos.compose_ui.utils.extensions.getProgressDrawable
 import com.nicos.compose_ui.utils.extensions.upperCaseFirstLetter
@@ -100,8 +101,13 @@ fun SharedTransitionScope.DetailsScreen(
     animatedVisibilityScope: AnimatedVisibilityScope,
     color: MutableIntState,
 ) {
-    val pokemonDetailsDataModelList =
-        pokemonDetailsViewModel.pokemonDetailsState.collectAsState().value.pokemonDetailsDataModelList
+    val state = pokemonDetailsViewModel.pokemonDetailsState.collectAsState().value
+    val pokemonDetailsDataModelList = state.pokemonDetailsDataModelList
+
+    if (!state.error.isNullOrEmpty()) ShowDialog(
+        title = stringResource(com.nicos.compose_ui.R.string.error),
+        message = state.error
+    )
 
 
     Box(modifier = Modifier.background(Color(color.intValue))) {
