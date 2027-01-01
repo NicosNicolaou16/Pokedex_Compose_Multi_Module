@@ -85,4 +85,14 @@ class PokemonListViewModelTest {
         assertEquals(listOf(bulbasaur), state.pokemonMutableList)
         assertFalse(state.isLoading)
     }
+
+    @Test
+    fun offlineWithoutCache_keepsLoading() = runTest {
+        coEvery { repository.offline() } returns flowOf(Resource.Success(mutableListOf()))
+
+        val viewModel = PokemonListViewModel(repository)
+
+        assertTrue(viewModel.pokemonListState.value.isLoading)
+        assertNull(viewModel.pokemonListState.value.pokemonMutableList)
+    }
 }
