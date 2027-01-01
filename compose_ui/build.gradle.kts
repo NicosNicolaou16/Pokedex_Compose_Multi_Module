@@ -46,6 +46,15 @@ android {
     composeCompiler {
         reportsDestination = layout.buildDirectory.dir("compose_compiler")
     }
+    testOptions {
+        unitTests.all {
+            // MockK (Byte Buddy) loads an agent at runtime. This hides the JVM warnings about it.
+            it.jvmArgs("-XX:+EnableDynamicAgentLoading")
+            if (JavaVersion.current() >= JavaVersion.VERSION_24) {
+                it.jvmArgs("--sun-misc-unsafe-memory-access=allow")
+            }
+        }
+    }
 }
 
 dependencies {
@@ -88,6 +97,8 @@ dependencies {
     // Unit Test
     implementation(libs.material)
     testImplementation(libs.junit)
+    testImplementation(libs.coroutine.test)
+    testImplementation(libs.mockk)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
