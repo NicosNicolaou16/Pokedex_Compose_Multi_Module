@@ -4,6 +4,7 @@ import android.content.Context
 import com.nicos.network.R
 import okhttp3.ResponseBody
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import retrofit2.HttpException
 import java.io.IOException
@@ -33,13 +34,10 @@ class HandlingError(private var context: Context) {
         }
     }
 
-    private fun getErrorMessage(handleErrorMessage: String): String? {
+    private fun getErrorMessage(errorBody: String): String {
         return try {
-            val jsonObject = JSONObject(handleErrorMessage)
-            val jsonArray = JSONArray(handleErrorMessage)
-            jsonObject.optString("message")//depend from server the json key - this is an example
-        } catch (e: Exception) {
-            e.message
+            JSONObject(errorBody).getString("message") // depends on the server's JSON key
+        } catch (e: JSONException) {
             context.getString(R.string.something_went_wrong)
         }
     }
