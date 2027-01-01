@@ -179,9 +179,9 @@ fun SharedTransitionScope.ImageAndName(
             )
             Spacer(modifier = Modifier.padding(top = 15.dp))
             Text(
-                text = pokemonDetailsDataModel.name.upperCaseFirstLetter() + " " + pokemonDetailsDataModel.weight + stringResource(
-                    com.nicos.compose_ui.R.string.kg
-                ),
+                text = pokemonDetailsDataModel.name.upperCaseFirstLetter() + " " +
+                        (pokemonDetailsDataModel.weight ?: 0) / 10.0 +
+                        stringResource(com.nicos.compose_ui.R.string.kg),,
                 style = TextStyle(color = Color.White, fontSize = 21.sp),
             )
             Spacer(modifier = Modifier.padding(bottom = 5.dp))
