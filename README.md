@@ -180,6 +180,28 @@ To verify how effective the Baseline Profile is, run the Startup Benchmarks. The
 ```
 Run this on a **physical device** (not an emulator) for accurate results. Baseline Profile generation and benchmarking require **API 33+**, or a rooted (AOSP) device/emulator on API 28+.
 
+## 🧪 Unit Tests
+
+The core logic of the app is covered by local unit tests, which run on the JVM without a device or
+emulator.
+
+### What Is Tested:
+*   **`:database`**: `PokemonListRepositoryImpl` and `PokemonDetailsRepositoryImpl` (fetching, pagination, saving, offline cache and errors).
+*   **`:compose_ui`**: `PokemonListViewModel` and `PokemonDetailsViewModel` (loading, success, next page, offline and error states).
+*   **`:network`**: Parsing of the PokéAPI responses.
+
+### Testing Libraries:
+*   **[JUnit 4](https://junit.org/junit4/)**: Test framework.
+*   **[MockK](https://mockk.io/)**: Mocks for the API service, database and repositories.
+*   **[kotlinx-coroutines-test](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/)**: Testing coroutines and Flows.
+
+### Running the Unit Tests:
+```bash
+./gradlew testDebugUnitTest
+```
+This runs the tests of every module. Each module has its own HTML report at `<module>/build/reports/tests/testDebugUnitTest/index.html`.
+
+The tests also run automatically with **GitHub Actions** on every pull request into `main` and after every merge.
 
 ## ⚙️ Versioning
 
