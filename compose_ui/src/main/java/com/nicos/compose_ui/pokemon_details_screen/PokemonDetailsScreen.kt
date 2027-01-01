@@ -64,12 +64,14 @@ fun SharedTransitionScope.PokemonDetailsScreen(
     val color = remember {
         mutableIntStateOf(-1)
     }
-    pokemonDetailsViewModel.requestToFetchPokemonDetails(
-        url = url,
-        imageUrl = imageUrl,
-        name = name
-    )
-    pokemonDetailsViewModel.offline(imageUrl = imageUrl, name = name)
+    LaunchedEffect(url, name) {
+        pokemonDetailsViewModel.requestToFetchPokemonDetails(
+            url = url,
+            imageUrl = imageUrl,
+            name = name
+        )
+        pokemonDetailsViewModel.offline(imageUrl = imageUrl, name = name)
+    }
     Scaffold(
         topBar = {
             CustomToolbar(
