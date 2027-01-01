@@ -60,7 +60,8 @@ android {
 dependencies {
 
     // Modules
-    implementation(projects.core)
+    implementation(projects.database)
+    implementation(projects.network)
     // My Library - https://github.com/NicosNicolaou16/PercentagesWithAnimationCompose
     implementation(libs.percentages.with.animation.compose)
     // Architecture
