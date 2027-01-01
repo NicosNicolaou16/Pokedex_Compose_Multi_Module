@@ -51,6 +51,8 @@ class PokemonListViewModel @Inject constructor(
         pokemonListRepository.offline().collect { resource ->
             when (resource) {
                 is Resource.Success -> {
+                    // Nothing is cached yet, so wait for the network
+                    if (resource.data.isNullOrEmpty()) return@collect
                     _pokemonListState.value =
                         _pokemonListState.value.copy(
                             isLoading = false,

@@ -30,3 +30,5 @@ include(":navigation")
 include(":compose_ui")
 include(":core")
 include(":baselineprofile")
+// The folder is "baselineProfile". Linux (CI) is case-sensitive, so the path has to be explicit.
+project(":baselineprofile").projectDir = file("baselineProfile")

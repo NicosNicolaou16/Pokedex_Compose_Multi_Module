@@ -44,6 +44,7 @@ import coil.request.ImageRequest
 import com.nicos.percentageswithanimationcompose.LinearPercentage
 import com.nicos.percentageswithanimationcompose.enums.LeftAndRightText
 import com.nicos.compose_ui.components.CustomToolbar
+import com.nicos.compose_ui.components.ShowDialog
 import com.nicos.compose_ui.utils.extensions.colorToInt
 import com.nicos.compose_ui.utils.extensions.getProgressDrawable
 import com.nicos.compose_ui.utils.extensions.upperCaseFirstLetter
@@ -64,12 +65,14 @@ fun SharedTransitionScope.PokemonDetailsScreen(
     val color = remember {
         mutableIntStateOf(-1)
     }
-    pokemonDetailsViewModel.requestToFetchPokemonDetails(
-        url = url,
-        imageUrl = imageUrl,
-        name = name
-    )
-    pokemonDetailsViewModel.offline(imageUrl = imageUrl, name = name)
+    LaunchedEffect(url, name) {
+        pokemonDetailsViewModel.requestToFetchPokemonDetails(
+            url = url,
+            imageUrl = imageUrl,
+            name = name
+        )
+        pokemonDetailsViewModel.offline(imageUrl = imageUrl, name = name)
+    }
     Scaffold(
         topBar = {
             CustomToolbar(
@@ -98,8 +101,13 @@ fun SharedTransitionScope.DetailsScreen(
     animatedVisibilityScope: AnimatedVisibilityScope,
     color: MutableIntState,
 ) {
-    val pokemonDetailsDataModelList =
-        pokemonDetailsViewModel.pokemonDetailsState.collectAsState().value.pokemonDetailsDataModelList
+    val state = pokemonDetailsViewModel.pokemonDetailsState.collectAsState().value
+    val pokemonDetailsDataModelList = state.pokemonDetailsDataModelList
+
+    if (!state.error.isNullOrEmpty()) ShowDialog(
+        title = stringResource(com.nicos.compose_ui.R.string.error),
+        message = state.error
+    )
 
 
     Box(modifier = Modifier.background(Color(color.intValue))) {
@@ -171,9 +179,9 @@ fun SharedTransitionScope.ImageAndName(
             )
             Spacer(modifier = Modifier.padding(top = 15.dp))
             Text(
-                text = pokemonDetailsDataModel.name.upperCaseFirstLetter() + " " + pokemonDetailsDataModel.weight + stringResource(
-                    com.nicos.compose_ui.R.string.kg
-                ),
+                text = pokemonDetailsDataModel.name.upperCaseFirstLetter() + " " +
+                        (pokemonDetailsDataModel.weight ?: 0) / 10.0 +
+                        stringResource(com.nicos.compose_ui.R.string.kg),
                 style = TextStyle(color = Color.White, fontSize = 21.sp),
             )
             Spacer(modifier = Modifier.padding(bottom = 5.dp))

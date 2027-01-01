@@ -13,6 +13,7 @@ android {
     namespace = "com.nicos.pokedex_compose_multi_module"
     buildToolsVersion = "37.0.0"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.nicos.pokedex_compose_multi_module"
@@ -61,7 +62,7 @@ android {
 
 kotlin {
     compilerOptions {
-        languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4
+        languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_5
         jvmTarget = JvmTarget.fromTarget("21")
         freeCompilerArgs = listOf("-Xannotation-default-target=param-property")
     }
@@ -76,6 +77,7 @@ dependencies {
     implementation(projects.navigation)
     implementation(projects.core)
     implementation(projects.network)
+    implementation(projects.database)
     // Architecture
     implementation(libs.androidx.core.ktx)
     // Compose

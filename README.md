@@ -13,7 +13,7 @@
 
 A modern Pokédex app for Android built with the latest technologies recommended by Google. This project showcases a clean, scalable multi-module architecture and a fluid user interface using Jetpack Compose.
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > A similar project is also available in Flutter (Dart)!  
 > 👉 **[Pokedex_Flutter](https://github.com/NicosNicolaou16/Pokedex_Flutter)** 👈
 
@@ -53,6 +53,8 @@ This project is built with **[Kotlin](https://kotlinlang.org/docs/getting-starte
 - **Navigation:** [Navigation Compose 3](https://developer.android.com/guide/navigation/navigation-3), [Navigation Type Safety](https://medium.com/androiddevelopers/navigation-compose-meet-type-safety-e081fb3cf2f8), [Shared Element Transition](https://developer.android.com/develop/ui/compose/animation/shared-elements)
 - **Data:** [Retrofit](https://square.github.io/retrofit/) (Networking), [Room](https://developer.android.com/training/data-storage/room), [Room 3](https://developer.android.com/kotlin/multiplatform/room#migrate-from-support-sqlite) (Database)
 - **Dependency Injection:** [Hilt](https://dagger.dev/hilt/)
+- **Serialization:** [Kotlin Serialization](https://kotlinlang.org/docs/serialization.html)
+- **Testing & CI:** [JUnit 4](https://junit.org/junit4/), [MockK](https://mockk.io/), [GitHub Actions](https://docs.github.com/en/actions)
 - **Build & Optimization:** [KSP](https://developer.android.com/build/migrate-to-ksp), [R8](https://developer.android.com/build/shrink-code)
 - **Custom Components:** [PercentageWithAnimation](https://github.com/NicosNicolaou16/PercentagesWithAnimationCompose) for displaying Pokémon stats built by [@NicosNicolaou16](https://github.com/NicosNicolaou16).
 - **[Baseline Profiles](https://developer.android.com/topic/performance/baselineprofiles)**: Improves app performance by pre-compiling critical code paths.
@@ -63,22 +65,59 @@ This project is built with **[Kotlin](https://kotlinlang.org/docs/getting-starte
 This project follows a multi-module architecture to promote separation of concerns, scalability, and improved build times.
 
 - **`:app`**
-    - The main application module that integrates all other modules.
+  - The main application module. It starts the app and connects all the other modules with Hilt.
 
 - **`:compose_ui` (Feature Module)**
-    - Contains all UI-related components, screens, and utilities. This module is responsible for everything the user sees and interacts with.
+  - Contains all UI-related components, screens, and utilities. This module is responsible for everything the user sees and interacts with.
 
 - **`:core` (Core Module)**
-    - Holds the business logic and data models (domain models) for the entire application, ensuring that core functionalities are decoupled from the UI and data layers.
+  - Holds the shared UI models, the `Resource` wrapper and the repository interfaces. It does not depend on any other module.
 
 - **`:database` (Core Module)**
-    - Manages the local database using Room, including entity definitions, DAOs, Mappers, and repository implementations for data persistence.
+  - Manages the local database using Room (entities, DAOs and mappers) and holds the repository implementations, which combine the API and the database.
 
 - **`:navigation` (Core Module)**
-    - Handles all navigation logic, defining screen destinations and ensuring a consistent and type-safe flow throughout the app.
+  - Handles all navigation logic, defining screen destinations and ensuring a consistent and type-safe flow throughout the app.
 
 - **`:network` (Core Module)**
-    - Responsible for all remote data operations, including API services (Retrofit), data transfer objects (DTOs), and network-related dependency injection.
+  - Responsible for all remote data operations, including API services (Retrofit), data transfer objects (DTOs), and network-related dependency injection.
+
+- **`:baselineprofile`**
+  - Generates the Baseline Profile and runs the Startup Benchmarks.
+
+### Module Dependencies
+
+Each module knows only what it needs, and only `:app` connects everything.
+
+```mermaid
+graph TD
+    app[":app"] --> navigation[":navigation"]
+    app --> database[":database"]
+    app --> network[":network"]
+    app --> core[":core"]
+    navigation --> compose_ui[":compose_ui"]
+    navigation --> core
+    compose_ui --> core
+    database --> network
+    database --> core
+    network --> core
+```
+
+| Module        | Depends on                                      | Why                                                                             |
+|---------------|-------------------------------------------------|---------------------------------------------------------------------------------|
+| `:core`       | -                                               | Holds the shared models, `Resource` and the repository interfaces               |
+| `:network`    | `:core`                                         | Calls the PokéAPI                                                               |
+| `:database`   | `:network`, `:core`                             | Holds the repository implementations, which fetch from the API and save to Room |
+| `:compose_ui` | `:core`                                         | The ViewModels only need the repository interfaces                              |
+| `:navigation` | `:compose_ui`, `:core`                          | Opens the screens and passes the selected Pokémon                               |
+| `:app`        | `:navigation`, `:database`, `:network`, `:core` | Starts the app and lets Hilt connect everything                                 |
+
+**Why `:compose_ui` does not depend on `:database` or `:network`:** the ViewModels use the repository interfaces from `:core`, and Hilt provides the implementations from `:database` in `:app`.
+
+- **Clear boundaries:** a screen cannot call Room or Retrofit directly, because it does not compile.
+- **Less rebuilding:** a change in `:database` does not recompile `:compose_ui` or `:navigation`.
+- **Easier changes:** Room or Retrofit can be replaced without touching the UI.
+- **Simpler tests:** the ViewModel tests only mock an interface.
 
 ## 🏗️ Architecture
 
@@ -94,6 +133,8 @@ Pokedex_Compose_Multi_Module/
 │       ├── MainActivity.kt                       # Entry point / host activity
 │       ├── PokemonApplication.kt                 # Application class (Hilt)
 │       └── ui/theme/                             # Color.kt, Theme.kt, Type.kt
+│
+├── baselineProfile/                              # BaselineProfileGenerator.kt, StartupBenchmarks.kt
 │
 ├── compose_ui/                                   # Presentation / Compose UI module
 │   ├── components/                               # GenericViews.kt, Toolbar.kt (shared UI)
@@ -155,10 +196,15 @@ To add a new library module in Android Studio, follow these steps:
 2.  Select `Android Library` from the list.
 3.  Provide a name for your module (e.g., `feature_new`).
 4.  Click `Finish`.
+5.  Add only the modules it needs. A new feature module usually needs just `:core`:
+    ```kotlin
+    implementation(projects.core)
+    ```
+6.  If it has screens, add it to `:navigation`. If it has Hilt modules, `:app` must also depend on it, directly or through another module.
 
 ## ⚡ Performance Optimization
 
-To ensure the best user experience and smooth animations in a spatial environment, Pokedex Compose XR uses **Baseline Profiles**. These profiles provide a list of classes and methods that are pre-compiled on the device, reducing startup time and improving frame rates by minimizing Just-In-Time (JIT) compilation during critical user journeys.
+To ensure the best user experience and smooth animations, this project uses **Baseline Profiles**. These profiles provide a list of classes and methods that are pre-compiled on the device, reducing startup time and improving frame rates by minimizing Just-In-Time (JIT) compilation during critical user journeys.
 
 ### Key Optimized Journeys:
 *   **App Startup**: Faster initial launch.
@@ -180,14 +226,36 @@ To verify how effective the Baseline Profile is, run the Startup Benchmarks. The
 ```
 Run this on a **physical device** (not an emulator) for accurate results. Baseline Profile generation and benchmarking require **API 33+**, or a rooted (AOSP) device/emulator on API 28+.
 
+## 🧪 Unit Tests
+
+The core logic of the app is covered by local unit tests, which run on the JVM without a device or
+emulator.
+
+### What Is Tested:
+*   **`:database`**: `PokemonListRepositoryImpl` and `PokemonDetailsRepositoryImpl` (fetching, pagination, saving, offline cache and errors).
+*   **`:compose_ui`**: `PokemonListViewModel` and `PokemonDetailsViewModel` (loading, success, next page, offline and error states).
+*   **`:network`**: Parsing of the PokéAPI responses.
+
+### Testing Libraries:
+*   **[JUnit 4](https://junit.org/junit4/)**: Test framework.
+*   **[MockK](https://mockk.io/)**: Mocks for the API service, database and repositories.
+*   **[kotlinx-coroutines-test](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/)**: Testing coroutines and Flows.
+
+### Running the Unit Tests:
+```bash
+./gradlew testDebugUnitTest
+```
+This runs the tests of every module. Each module has its own HTML report at `<module>/build/reports/tests/testDebugUnitTest/index.html`.
+
+The tests also run automatically with **GitHub Actions** on every pull request into `main` and after every merge.
 
 ## ⚙️ Versioning
 
 - **Target SDK:** `37`
 - **Minimum SDK:** `29`
-- **Kotlin Version:** `2.4.21`
-- **AGP Version:** `9.5.1`
-- **Gradle Version:** `9.9.1`
+- **Kotlin Version:** `2.5.0`
+- **AGP Version:** `9.5.3`
+- **Gradle Version:** `9.9.4`
 
 ## 📚 APIs & References
 
@@ -197,14 +265,14 @@ Run this on a **physical device** (not an emulator) for accurate results. Baseli
 
 ### Articles & Inspiration
 - **Shared Element Transitions:**
-    - [Shared Element Transitions in Jetpack Compose](https://fvilarino.medium.com/shared-element-transitions-in-jetpack-compose-8f553078101e)
-    - [Building a Shared Element Transition in Jetpack Compose](https://getstream.io/blog/shared-element-compose/)
+  - [Shared Element Transitions in Jetpack Compose](https://fvilarino.medium.com/shared-element-transitions-in-jetpack-compose-8f553078101e)
+  - [Building a Shared Element Transition in Jetpack Compose](https://getstream.io/blog/shared-element-compose/)
 - **Type-Safe Navigation:**
-    - [Navigation-Compose meets Type-Safety](https://medium.com/androiddevelopers/navigation-compose-meet-type-safety-e081fb3cf2f8)
+  - [Navigation-Compose meets Type-Safety](https://medium.com/androiddevelopers/navigation-compose-meet-type-safety-e081fb3cf2f8)
 - **UI/UX Design Inspiration:**
-    - [Dribbble - Pokedex App by Alexandr](https://dribbble.com/shots/6540871-Pokedex-App) (Note: Used as inspiration, not a direct copy)
+  - [Dribbble - Pokedex App by Alexandr](https://dribbble.com/shots/6540871-Pokedex-App) (Note: Used as inspiration, not a direct copy)
 - **App Icon:**
-    - Derived from [Fandom Ideas Wiki](https://ideas.fandom.com/wiki/Pok%C3%A9_Ball_Pok%C3%A9mon_Ideas_(Super_Smash_Bros._series)?file=Pok%C3%A9_Ball_Redraw_by_oykawoo.png)
+  - Derived from [Fandom Ideas Wiki](https://ideas.fandom.com/wiki/Pok%C3%A9_Ball_Pok%C3%A9mon_Ideas_(Super_Smash_Bros._series)?file=Pok%C3%A9_Ball_Redraw_by_oykawoo.png)
 
 ## ⭐ Stargazers
 

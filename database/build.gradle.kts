@@ -40,6 +40,15 @@ android {
             freeCompilerArgs = listOf("-Xannotation-default-target=param-property")
         }
     }
+    testOptions {
+        unitTests.all {
+            // MockK (Byte Buddy) loads an agent at runtime. This hides the JVM warnings about it.
+            it.jvmArgs("-XX:+EnableDynamicAgentLoading")
+            if (JavaVersion.current() >= JavaVersion.VERSION_24) {
+                it.jvmArgs("--sun-misc-unsafe-memory-access=allow")
+            }
+        }
+    }
 }
 
 room3 {
@@ -70,6 +79,8 @@ dependencies {
     ksp(libs.hilt.compiler)
     // Unit Test
     testImplementation(libs.junit)
+    testImplementation(libs.coroutine.test)
+    testImplementation(libs.mockk)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
